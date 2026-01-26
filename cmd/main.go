@@ -4,6 +4,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
+
+	"ascii-art-justify/internal"
 )
 
 func main() {
@@ -21,9 +23,6 @@ func main() {
 
 	flag.Parse()
 
-	fmt.Println(flag.Args())
-	fmt.Println(*alignValue)
-
 	if (*alignValue != "right") && (*alignValue != "left") && (*alignValue != "center") && (*alignValue != "justify") && (*alignValue != "") {
 		fmt.Println("Usage: go run ./cmd [OPTION] [STRING] [BANNER] \n\nExample: go run ./cmd --align=right something standard")
 		fmt.Println("The allowed values for [OPTION] are center, left, right or justify")
@@ -34,15 +33,13 @@ func main() {
 		fmt.Println("Usage: go run ./cmd [OPTION] [STRING] [BANNER] \n\nExample: go run ./cmd --align=right something standard")
 		os.Exit(3)
 	} else if len(flag.Args()) == 2 {
+		argument = flag.Args()[0]
 		if flag.Args()[1] == "standard" {
 			bannerFlag = "standard"
-			argument = flag.Args()[0]
 		} else if flag.Args()[1] == "shadow" {
 			bannerFlag = "shadow"
-			argument = flag.Args()[0]
 		} else if flag.Args()[1] == "thinkertoy" {
 			bannerFlag = "thinkertoy"
-			argument = flag.Args()[0]
 		} else {
 			fmt.Println("Usage: go run ./cmd [OPTION] [STRING] [BANNER] \n\nExample: go run ./cmd --align=right something standard")
 			fmt.Println("\nThe allowed values for [BANNER] are standard, shadow or thinkertoy")
@@ -53,6 +50,22 @@ func main() {
 		argument = flag.Args()[0]
 	}
 
-	fmt.Println(bannerFlag)
-	fmt.Println(argument)
+	for _, char := range argument {
+		if char < ' ' || char > '~' {
+			fmt.Println("The argument contained a character that cannot be represented! Valid characters are: ' !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~'.")
+			os.Exit(3)
+		}
+	}
+
+	asciiMap, err := internal.FileRead(bannerFlag)
+	if err != nil {
+		fmt.Printf("Error during dictionary creation: %v\n", err)
+		os.Exit(1)
+	}
+
+	width := 150
+
+	output := internal.TransformAndAlign(argument, asciiMap, width, *alignValue)
+
+	fmt.Print(output)
 }
