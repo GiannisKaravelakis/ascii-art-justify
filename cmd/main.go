@@ -74,7 +74,7 @@ func main() {
 
 	width, err := TerminalWidth()
 	if err != nil {
-		width = 380 // fallback
+		width = 120 // fallback
 	}
 
 	output := internal.TransformAndAlign(argument, asciiMap, width, *alignValue)
