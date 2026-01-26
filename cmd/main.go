@@ -4,9 +4,18 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"syscall"
+	"unsafe"
 
 	"ascii-art-justify/internal"
 )
+
+type winsize struct {
+	Row    uint16
+	Col    uint16
+	Xpixel uint16
+	Ypixel uint16
+}
 
 func main() {
 	var bannerFlag string
@@ -63,9 +72,28 @@ func main() {
 		os.Exit(1)
 	}
 
-	width := 150
+	width, err := TerminalWidth()
+	if err != nil {
+		width = 380 // fallback
+	}
+	fmt.Println(width)
 
 	output := internal.TransformAndAlign(argument, asciiMap, width, *alignValue)
 
 	fmt.Print(output)
+}
+
+func TerminalWidth() (int, error) {
+	ws := &winsize{}
+	fd := os.Stdout.Fd()
+	_, _, errno := syscall.Syscall(
+		syscall.SYS_IOCTL,
+		fd,
+		uintptr(syscall.TIOCGWINSZ),
+		uintptr(unsafe.Pointer(ws)),
+	)
+	if errno != 0 {
+		return 0, errno
+	}
+	return int(ws.Col), nil
 }
