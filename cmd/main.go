@@ -76,7 +76,6 @@ func main() {
 	if err != nil {
 		width = 380 // fallback
 	}
-	fmt.Println(width)
 
 	output := internal.TransformAndAlign(argument, asciiMap, width, *alignValue)
 
