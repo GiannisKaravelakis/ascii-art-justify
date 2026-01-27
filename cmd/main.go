@@ -4,18 +4,9 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"syscall"
-	"unsafe"
 
 	"ascii-art-justify/internal"
 )
-
-type winsize struct {
-	Row    uint16
-	Col    uint16
-	Xpixel uint16
-	Ypixel uint16
-}
 
 func main() {
 	var bannerFlag string
@@ -23,23 +14,31 @@ func main() {
 
 	for _, arg := range os.Args {
 		if arg == "--align" || arg == "-align" {
-			fmt.Println("Usage: go run ./cmd [OPTION] [STRING] [BANNER]\n\nExample: go run ./cmd --align=right something standard")
+			fmt.Println("Usage: go run ./cmd [OPTION] [STRING] [BANNER]\n\nExample: go run ./cmd --output=<fileName.txt> --align=right something standard")
 			os.Exit(1)
 		}
 	}
-
 	alignValue := flag.String("align", "", "set the alignment")
+
+	// check if output flag has the correct format in argumemts
+	for _, arg := range os.Args {
+		if arg == "--output" || arg == "-output" {
+			fmt.Println("Usage: go run . [OPTIONS] [STRING] [BANNER]\n\nEX: go run . --output=<fileName.txt> --align=right something standard")
+			os.Exit(1)
+		}
+	}
+	output_value := flag.String("output", "", "set the output file")
 
 	flag.Parse()
 
 	if (*alignValue != "right") && (*alignValue != "left") && (*alignValue != "center") && (*alignValue != "justify") && (*alignValue != "") {
-		fmt.Println("Usage: go run ./cmd [OPTION] [STRING] [BANNER] \n\nExample: go run ./cmd --align=right something standard")
+		fmt.Println("Usage: go run ./cmd [OPTIONS] [STRING] [BANNER] \n\nExample: go run ./cmd --output=<fileName.txt> --align=right something standard")
 		fmt.Println("The allowed values for [OPTION] are center, left, right or justify")
 		os.Exit(2)
 	}
 
 	if len(flag.Args()) > 2 || len(flag.Args()) < 1 {
-		fmt.Println("Usage: go run ./cmd [OPTION] [STRING] [BANNER] \n\nExample: go run ./cmd --align=right something standard")
+		fmt.Println("Usage: go run ./cmd [OPTIONS] [STRING] [BANNER] \n\nExample: go run ./cmd --output=<fileName.txt> --align=right something standard")
 		os.Exit(3)
 	} else if len(flag.Args()) == 2 {
 		argument = flag.Args()[0]
@@ -50,7 +49,7 @@ func main() {
 		} else if flag.Args()[1] == "thinkertoy" {
 			bannerFlag = "thinkertoy"
 		} else {
-			fmt.Println("Usage: go run ./cmd [OPTION] [STRING] [BANNER] \n\nExample: go run ./cmd --align=right something standard")
+			fmt.Println("Usage: go run ./cmd [OPTIONS] [STRING] [BANNER] \n\nExample: go run ./cmd --output=<fileName.txt> --align=right something standard")
 			fmt.Println("\nThe allowed values for [BANNER] are standard, shadow or thinkertoy")
 			os.Exit(4)
 		}
@@ -72,27 +71,19 @@ func main() {
 		os.Exit(1)
 	}
 
-	width, err := TerminalWidth()
+	width, err := internal.TerminalWidth()
 	if err != nil {
 		width = 120 // fallback
 	}
 
 	output := internal.TransformAndAlign(argument, asciiMap, width, *alignValue)
 
-	fmt.Print(output)
-}
-
-func TerminalWidth() (int, error) {
-	ws := &winsize{}
-	fd := os.Stdout.Fd()
-	_, _, errno := syscall.Syscall(
-		syscall.SYS_IOCTL,
-		fd,
-		uintptr(syscall.TIOCGWINSZ),
-		uintptr(unsafe.Pointer(ws)),
-	)
-	if errno != 0 {
-		return 0, errno
+	if *output_value != "" {
+		if err := internal.WriteFile(*output_value, output); err != nil {
+			fmt.Fprintln(os.Stderr, "write error:", err)
+			os.Exit(6)
+		}
+	} else {
+		fmt.Print(output)
 	}
-	return int(ws.Col), nil
 }
